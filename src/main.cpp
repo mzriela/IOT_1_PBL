@@ -47,8 +47,10 @@
   OLED_RES, 
   OLED_CS 
   ); 
-  float temperature = 0; 
-  float average = getAverage();
+  Adafruit_BMP280 BMP; 
+  float temperature = BMP.readTemperature();
+  float average = average;
+  
 // Functions
  void sendReport(float average,int level)
  {
@@ -57,16 +59,17 @@
   // Add key : value pairs (Common Commands: "Add a Key and Value").
   report["device"] = "";    // text
   report["average"] = average;         // number with decimals
- }
+   
+}
   
-  Adafruit_BMP280 BMP; 
- 
+  
+
   // Function that collects and stores BMP280's readings into an array. (Max 10 readings)
   void getTemperature(){
    for (int i = 0; i < NUM_READING; i++)
    {
     samples[i] = BMP.readTemperature();
-    delay(500);
+    delay(50);
    }
   }
   // printSamples() – print every element of the array, one per line.
@@ -89,6 +92,7 @@
     sum = sum + samples[i];          // add element i to the total
   }
   return (float)sum / NUM_READING; // (return) keeps the decimals
+
  
  }
  // SetRoomStatus() - Set the room status on the OLED based on the average temperature
@@ -138,7 +142,7 @@ void setup() {
  }
 void loop(){
   getTemperature();
- 
+  getAverage();
  // Set the average temp on the OLED
  display.println("Avg Temp:");
  display.print(average);
