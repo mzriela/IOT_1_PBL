@@ -51,8 +51,8 @@
   OLED_RES, 
   OLED_CS 
   ); 
-  float temperature = 0; 
-  float average = getAverage();
+  float temperature = BMP.readTemperature(); 
+  float average = average;
 // Functions
  void sendReport(float average,int level, int array)
  {
@@ -133,9 +133,6 @@
  delay(100);
  }
  void StatusByte(){
-  byte value = 0;
-
-  value |= 
 
  }
 
@@ -154,7 +151,7 @@ void setup() {
  // Clear Display 
  display.clearDisplay(); 
  // Set Text Size 
- display.setTextSize(Text_Size);
+ display.setTextSize(2);
  // Set Text Color 
  display.setTextColor(SSD1306_WHITE); 
  // Update Display 
