@@ -51,6 +51,7 @@
   OLED_RES, 
   OLED_CS 
   ); 
+  Adafruit_BMP280 BMP; 
   float temperature = BMP.readTemperature(); 
   float average = average;
 // Functions
@@ -63,14 +64,15 @@
   report["average"] = average;         // number with decimals
  }
   
-  Adafruit_BMP280 BMP; 
- 
+  
   // Function that collects and stores BMP280's readings into an array. (Max 10 readings)
   void getTemperature(){
    for (int i = 0; i < NUM_READING; i++)
    {
+
     samples[i] = BMP.readTemperature();
-    delay(50);
+    delay(500);
+   
    }
   }
   // printSamples() – print every element of the array, one per line.
@@ -93,17 +95,18 @@
     sum = sum + samples[i];          // add element i to the total
   }
   return (float)sum / NUM_READING; // (return) keeps the decimals
- 
  }
  // SetRoomStatus() - Set the room status on the OLED based on the average temperature and the average temperature
  void SetRoomStatus(){
 
-  float average = getAverage();
+  average = getAverage();
   // Set the average temp on the OLED
-  display.setCursor(0,0);
+   display.setCursor(0,0);
    display.println("Avg Temp:");
    display.print(average);
    display.print("C"); 
+  // serial print of average
+  Serial.println(average);
   // if conditions
   if(average < 20){
    display.println("    RoomStatus: Cold");
@@ -133,14 +136,14 @@
  delay(100);
  }
  void StatusByte(){
-
+ //in progress
  }
 
 void setup() {
  Serial.begin(115200); 
  //Start the BMP280 and SPI comm
  Wire.begin(); 
- BMP.begin(0x77);
+ BMP.begin(0x76); //this
  display.begin(SSD1306_SWITCHCAPVCC); 
  pinMode(33,OUTPUT);
   // ADC settings
@@ -160,10 +163,7 @@ void setup() {
 void loop(){
   getTemperature();
  
- // Set the average temp on the OLED
- display.println("Avg Temp:");
- display.print(average);
- display.print("C"); 
+
  // Set room status on OLED
  SetRoomStatus();
  //temporary
