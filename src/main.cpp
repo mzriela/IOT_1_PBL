@@ -40,7 +40,10 @@
  //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
  #define TX 1
  #define RX 3
-
+ #define BIT3 17
+ #define BIT2 16
+ #define BIT1 15
+ #define BIT0 14
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
