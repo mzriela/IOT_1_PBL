@@ -20,8 +20,8 @@
  #define OLED_DIN 23
  #define OLED_CLK 18 
  #define OLED_CS 4
- #define OLED_DC 16 
- #define OLED_RES 17 
+ #define OLED_DC 32
+ #define OLED_RES 33 
  // add BMP280 GPIO pins (From Lab6) - Sensing and Display
  #define BMP280_SDA 21
  #define BMP280_SCL 22
