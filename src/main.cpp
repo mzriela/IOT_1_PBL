@@ -38,12 +38,8 @@
  const int PWM_RES = 8;         // 8 bits: duty 0 – 255
 
  //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
- #define TX 1
- #define RX 3
- #define BIT3 17
- #define BIT2 16
- #define BIT1 15
- #define BIT0 14
+ const int SYSTEM_BITS[4] = {14,15,16,17};
+ const int NUM_SYSTEM = 4;
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
@@ -125,22 +121,39 @@
  // Brightness follows the pot (Common Commands: "Scale a Value")
  // "Room is occupied"
  int duty = map(potValue, 0, 4095, 0, 255);     // 0 – 4095 → 0 – 255
- if(potValue<1024){
- ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
+  if(potValue<1024){
+   ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
+   }
+   else if(potValue<2048 && potValue>1025){
+   ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
+   }
+   else{ 
+   ledcWrite(LED_PIN, 255); // set the LED duty-Led level 3
+   }
+   Serial.print("duty = ");  Serial.print(potValue);
+   Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
+   delay(100);
  }
-  else if(potValue<2048 && potValue>1025){
- ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
- }
- else{ 
- ledcWrite(LED_PIN, 255); // set the LED duty-Led level 3
- }
- Serial.print("duty = ");  Serial.print(potValue);
- Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
- delay(100);
- }
- void StatusByte(){
- //in progress
- }
+ byte readDIP()
+   {
+    byte value = 0;
+
+    value |= (!digitalRead(14)) << 0;
+    value |= (!digitalRead(15)) << 1;
+    value |= (!digitalRead(16)) << 2;
+    value |= (!digitalRead(17)) << 3;
+
+    return value;
+  }
+  void printBinary4(byte value)
+{
+    for(int s = 3; s >= 0; s--)
+    {
+        Serial.println((value >> s) & 1);
+    }
+}
+void SetSystemState()
+ 
 
 void setup() {
  Serial.begin(115200); 
@@ -154,14 +167,16 @@ void setup() {
   analogSetAttenuation(ADC_11db);      // measure the full 0 – 3.3 V range
   // PWM settings
   ledcAttach(LED_PIN, PWM_FREQ,PWM_RES);
- // Clear Display 
- display.clearDisplay(); 
- // Set Text Size 
- display.setTextSize(2);
- // Set Text Color 
- display.setTextColor(SSD1306_WHITE); 
- // Update Display 
- display.display();
+   // Clear Display 
+   display.clearDisplay(); 
+   // Set Text Size 
+   display.setTextSize(2);
+   // Set Text Color 
+   display.setTextColor(SSD1306_WHITE); 
+   // Update Display 
+   display.display();
+     //   
+     pinMode(SYSTEM_BITS[14,15,16,17],INPUT_PULLUP);
  }
 void loop(){
   getTemperature();
@@ -177,5 +192,9 @@ void loop(){
  // Update the display 
  display.display();
  Serial.println(average); 
-
+ //Set
+ byte value = readDIP();
+ //SetSystemState();
+     Serial.println("DIP Switch Value : ");
+    printBinary4(value);
 }
