@@ -39,6 +39,7 @@
      //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
      const int SYSTEM_BITS[4] = {14,15,16,17};
      const int NUM_SYSTEM = 4;
+     #define HELP_BUTTON 20
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
@@ -52,7 +53,10 @@
     Adafruit_BMP280 BMP; 
     float temperature = BMP.readTemperature(); 
     float average = average;
- 
+  //
+  const unsigned long DEBOUNCE_TIME = 50;
+  volatile bool HELPbuttonFlag = false;
+  volatile unsigned long lastInterruptHELP = 0;
 // Functions
  void sendReport(float average,int result)
  {
@@ -155,6 +159,7 @@
    }
     void SetStateB0(){
   byte value = readDIP();
+ 
    if("Room is occupied") {
     byte result = value | 0b0001;
     Serial.println("\nResult Value : "); 
@@ -170,7 +175,7 @@ void SetStateB1() {
     if(average > 20){
       byte result = value | 0b0010;
       Serial.println("\nResult Value : ");
-      printBinary4(result);
+      
       }
        else{}
     }
@@ -178,8 +183,23 @@ void SetStateB2(){
   {
   //byte result = value | 0b0100;
 }
- 
 }
+ void onHELPButtonPressed()
+{
+  pressCountHELP++;
+  Serial.print("HELP_Button pressed (interrupt). Count = ");
+  Serial.println(pressCountHELP);
+
+}
+// ---------- Interrupt Service Routines (ISRs) ----------
+  void IRAM_ATTR buttonB_ISR()
+  {
+    if (millis() - lastInterruptHELP > 200)
+    {
+      lastInterruptHELP = millis();
+      volatile HELPbuttonFlag = false;
+    }
+  }
 
 
 void setup() {
@@ -188,7 +208,8 @@ void setup() {
  Wire.begin(); 
  BMP.begin(0x76); //this
  display.begin(SSD1306_SWITCHCAPVCC); 
- pinMode(33,OUTPUT);
+ pinMode(LED_PIN,OUTPUT);
+ pinMode(HELP_BUTTON, INPUT_PULLUP);
   // ADC settings
   analogReadResolution(12);            // 12 bits: values 0 – 4095
   analogSetAttenuation(ADC_11db);      // measure the full 0 – 3.3 V range
@@ -206,6 +227,7 @@ void setup() {
       for (int s = 0; s < 4; s++)
      {pinMode(SYSTEM_BITS[s],INPUT_PULLUP);
      }
+       attachInterrupt(16(HELP_BUTTON), buttonB_ISR, FALLING);
  }
 
 
