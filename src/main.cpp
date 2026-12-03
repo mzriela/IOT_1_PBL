@@ -5,13 +5,12 @@
   // Libraries from Lab 6
  #include <Arduino.h>
  #include <Wire.h>
- #include <SPI.h> 
  #include <Adafruit_Sensor.h> 
  #include <Adafruit_GFX.h> 
  #include <Adafruit_SSD1306.h> 
  #include <Adafruit_BMP280.h> 
- // Libraries from Lab 11
- #include <ArduinoJson.h>
+  // Libraries from Lab 11
+  #include <ArduinoJson.h>
 // ---------- Pin Numbers ----------
  // add OLED Display Settings (From Lab6) - Sensing and Display
  #define SCREEN_WIDTH 128 
@@ -29,17 +28,17 @@
  const int NUM_READING = 10;
  int samples[NUM_READING];
 
- // add Fan-related pin control - Fan Control
- #define POT_PIN 34
- #define LED_PIN 2
- // LED_State_configuretions(From LAB12) - Fan Control
- const int ADC_BITS = 12;
- const int PWM_FREQ = 5000;     // PWM frequency (Hz)
- const int PWM_RES = 8;         // 8 bits: duty 0 – 255
-
- //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
- const int SYSTEM_BITS[4] = {14,15,16,17};
- const int NUM_SYSTEM = 4;
+   // add Fan-related pin control - Fan Control
+   #define POT_PIN 34
+   #define LED_PIN 2
+   // LED_State_configuretions(From LAB12) - Fan Control
+   const int ADC_BITS = 12;
+   const int PWM_FREQ = 5000;     // PWM frequency (Hz)
+   const int PWM_RES = 8;         // 8 bits: duty 0 – 255
+ 
+     //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
+     const int SYSTEM_BITS[4] = {14,15,16,17};
+     const int NUM_SYSTEM = 4;
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
@@ -50,18 +49,20 @@
   OLED_RES, 
   OLED_CS 
   ); 
-  Adafruit_BMP280 BMP; 
-  float temperature = BMP.readTemperature(); 
-  float average = average;
+    Adafruit_BMP280 BMP; 
+    float temperature = BMP.readTemperature(); 
+    float average = average;
+ 
 // Functions
- void sendReport(float average,int level, int array)
+ void sendReport(float average,int result)
  {
   // A JsonDocument holds JSON data in memory
   JsonDocument report;
-  // Add key : value pairs (Common Commands: "Add a Key and Value").
-  report["device"] = "";    // text
-  report["average"] = average;         // number with decimals
- }
+   // Add key : value pairs (Common Commands: "Add a Key and Value").
+   report["device"] = "";    // text
+   report["average"] = average;         // number with decimals
+   report["result"] = result;
+   }
   
   
   // Function that collects and stores BMP280's readings into an array. (Max 10 readings)
@@ -106,13 +107,13 @@
    display.print("C"); 
   // serial print of average
   Serial.println(average);
-  // if conditions
-  if(average < 20){
-   display.println("    RoomStatus: Cold");
-  }
-  else{
-   display.println("    RoomStatus: Hot");
-  }
+    // if conditions
+    if(average < 20){
+     display.println("    RoomStatus: Cold");
+     }
+       else{
+       display.println("    RoomStatus: Hot");
+       }
  }
  // partPWM() - convert potieminometer value into duty value for the LED
  void partPWM()
@@ -124,15 +125,15 @@
   if(potValue<1024){
    ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
    }
-   else if(potValue<2048 && potValue>1025){
-   ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
-   }
-   else{ 
-   ledcWrite(LED_PIN, 255); // set the LED duty-Led level 3
-   }
-   Serial.print("duty = ");  Serial.print(potValue);
-   Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
-   delay(100);
+     else if(potValue<2048 && potValue>1025){
+     ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
+     }
+       else{ 
+       ledcWrite(LED_PIN, 255); // set the LED duty-Led level 3
+       }
+         Serial.print("duty = ");  Serial.print(potValue);
+         Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
+  delay(100);
  }
  byte readDIP()
    {
@@ -146,14 +147,40 @@
     return value;
   }
   void printBinary4(byte value)
-{
+  {
     for(int s = 3; s >= 0; s--)
     {
         Serial.println((value >> s) & 1);
     }
+   }
+    void SetStateB0(){
+  byte value = readDIP();
+   if("Room is occupied") {
+    byte result = value | 0b0001;
+    Serial.println("\nResult Value : "); 
+    printBinary4(result);
+    }
+     else{
+   }
 }
-void SetSystemState()
+//set the state based on the temp of the room
+void SetStateB1() {
+  
+  byte value = readDIP();
+    if(average > 20){
+      byte result = value | 0b0010;
+      Serial.println("\nResult Value : ");
+      printBinary4(result);
+      }
+       else{}
+    }
+void SetStateB2(){
+  {
+  //byte result = value | 0b0100;
+}
  
+}
+
 
 void setup() {
  Serial.begin(115200); 
@@ -175,13 +202,15 @@ void setup() {
    display.setTextColor(SSD1306_WHITE); 
    // Update Display 
    display.display();
-     //   
-     pinMode(SYSTEM_BITS[14,15,16,17],INPUT_PULLUP);
+     //Set the pins as INPUT_PULLUP
+      for (int s = 0; s < 4; s++)
+     {pinMode(SYSTEM_BITS[s],INPUT_PULLUP);
+     }
  }
+
+
 void loop(){
   getTemperature();
- 
-
  // Set room status on OLED
  SetRoomStatus();
  //temporary
@@ -192,9 +221,8 @@ void loop(){
  // Update the display 
  display.display();
  Serial.println(average); 
- //Set
- byte value = readDIP();
- //SetSystemState();
-     Serial.println("DIP Switch Value : ");
-    printBinary4(value);
+ // if room is occupied
+ SetStateB0();
+ SetStateB1();
+ SetStateB2();
 }
