@@ -5,13 +5,12 @@
   // Libraries from Lab 6
  #include <Arduino.h>
  #include <Wire.h>
- #include <SPI.h> 
  #include <Adafruit_Sensor.h> 
  #include <Adafruit_GFX.h> 
  #include <Adafruit_SSD1306.h> 
  #include <Adafruit_BMP280.h> 
- // Libraries from Lab 11
- #include <ArduinoJson.h>
+  // Libraries from Lab 11
+  #include <ArduinoJson.h>
 // ---------- Pin Numbers ----------
  // add OLED Display Settings (From Lab6) - Sensing and Display
  #define SCREEN_WIDTH 128 
@@ -20,27 +19,27 @@
  #define OLED_DIN 23
  #define OLED_CLK 18 
  #define OLED_CS 4
- #define OLED_DC 16 
- #define OLED_RES 17 
+ #define OLED_DC 16
+ #define OLED_RES 17
  // add BMP280 GPIO pins (From Lab6) - Sensing and Display
  #define BMP280_SDA 21
  #define BMP280_SCL 22
  //an array of 10 readings(From LAB11) - Sensing and Display
  const int NUM_READING = 10;
  int samples[NUM_READING];
-
- // add Fan-related pin control - Fan Control
- #define POT_PIN 34
- #define LED_PIN 2
- // LED_State_configuretions(From LAB12) - Fan Control
- const int ADC_BITS = 12;
- const int PWM_FREQ = 5000;     // PWM frequency (Hz)
- const int PWM_RES = 8;         // 8 bits: duty 0 – 255
-
- //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
- #define TX 1
- #define RX 3
-
+ 
+   // add Fan-related pin control - Fan Control
+   #define POT_PIN 34
+   #define LED_PIN 2
+   // LED_State_configuretions(From LAB12) - Fan Control
+   const int ADC_BITS = 12;
+   const int PWM_FREQ = 5000;     // PWM frequency (Hz)
+   const int PWM_RES = 8;         // 8 bits: duty 0 – 255
+ 
+     //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
+     const int SYSTEM_BITS[4] = {14,15,34,35};
+     const int NUM_SYSTEM = 4;
+     #define HELP_BUTTON 32
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
@@ -50,29 +49,36 @@
   OLED_DC, 
   OLED_RES, 
   OLED_CS 
-  );
-  float Text_Size = 2;
-  //
-  Adafruit_BMP280 BMP;
-  float temperature = 0; 
-  // 8-bit Status byte
-  uint8_t value;
+  ); 
+    Adafruit_BMP280 BMP; 
+    float temperature = BMP.readTemperature(); 
+    float average = average;
+  // From Lab 10
+  const unsigned long DEBOUNCE_TIME = 50;
+  volatile bool HELPbuttonFlag = false;
+  volatile unsigned long lastInterruptHELP = 0;
+  unsigned long pressCountHELP = 0;
+  long result = 0;
 // Functions
- void sendReport(float average,int level, int array)
+ void sendReport(float average,int result)
  {
   // A JsonDocument holds JSON data in memory
   JsonDocument report;
-  // Add key : value pairs (Common Commands: "Add a Key and Value").
-  report["device"] = "";    // text
-  report["average"] = average;   // number with decimals
-  report["status"] = array;
- }
+   // Add key : value pairs (Common Commands: "Add a Key and Value").
+   report["device"] = "";    // text
+   report["average"] = average;         // number with decimals
+   report["result"] = result;
+   }
+  
+  
   // Function that collects and stores BMP280's readings into an array. (Max 10 readings)
   void getTemperature(){
    for (int i = 0; i < NUM_READING; i++)
    {
+
     samples[i] = BMP.readTemperature();
     delay(500);
+   
    }
   }
   // printSamples() – print every element of the array, one per line.
@@ -95,85 +101,154 @@
     sum = sum + samples[i];          // add element i to the total
   }
   return (float)sum / NUM_READING; // (return) keeps the decimals
-  
  }
  // SetRoomStatus() - Set the room status on the OLED based on the average temperature and the average temperature
  void SetRoomStatus(){
 
-  float average = getAverage();
+  average = getAverage();
   // Set the average temp on the OLED
-  display.setCursor(0,0);
+   display.setCursor(0,0);
    display.println("Avg Temp:");
    display.print(average);
    display.print("C"); 
-  // if conditions
-  if(average < 20){
-   display.println("    RoomStatus: Cold");
-  }
-  else{
-   display.println("    RoomStatus: Hot");
-  }
+  // serial print of average
+  Serial.println(average);
+    // if conditions
+    if(average < 20){
+     display.println("    RoomStatus: Cold");
+     }
+       else{
+       display.println("    RoomStatus: Hot");
+       }
  }
- // partPWM() - convert potieminometer value into duty value for the LED
+ // partPWM() - convert potentiometer value into temp set point for the LED
  void partPWM()
  {
   int potValue = analogRead(POT_PIN);
- // Brightness follows the pot (Common Commands: "Scale a Value")
+   //bool isAuthorized;
  // "Room is occupied"
  int duty = map(potValue, 0, 4095, 0, 255);     // 0 – 4095 → 0 – 255
- if(potValue<1024){
- ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
+ average = getAverage(); 
+   
+ if(potValue<1024 && average > 18 && average < 20){
+   ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
+   }
+     else if(potValue<2048 && potValue>1025 && average >20){
+     ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
+     }
+       else{ 
+       ledcWrite(LED_PIN, 255); // set the LED duty-Led level 3
+       }
+         Serial.print("duty = ");  Serial.print(potValue);
+         Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
+  delay(100);
  }
-  else if(potValue<2048 && potValue>1025){
- ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
- }
- else{ 
- ledcWrite(LED_PIN, 255); // set the LED duty-Led level 3
- }
- Serial.print("duty = ");  Serial.print(potValue);
- Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
- delay(100);
- }
- void StatusByte(){
-  byte value = 0;
+ byte readDIP()
+   {
+    byte value = 0;
 
-  value |= 
+    value |= (!digitalRead(14)) << 0;
+    value |= (!digitalRead(15)) << 1;
+    value |= (!digitalRead(34)) << 2;
+    value |= (!digitalRead(35)) << 3;
 
- }
+    return value;
+  }
+  void printBinary4(byte value)
+  {
+    for(int s = 3; s >= 0; s--)
+    {
+        Serial.println((value >> s) & 1);
+    }
+   }
+
+// ---------- Interrupt Service Routines (ISRs) ----------
+  void IRAM_ATTR HELPbutton_ISR()
+  {
+    if (millis() - lastInterruptHELP > 200)
+    {
+      lastInterruptHELP = millis();
+      volatile bool HELPbuttonFlag = false;
+    }
+  }
+
 
 void setup() {
  Serial.begin(115200); 
- //Start the BMP280 and SPI comm
- Wire.begin(); 
- BMP.begin(0x77);
- display.begin(SSD1306_SWITCHCAPVCC); 
- pinMode(33,OUTPUT);
-  // ADC settings
-  analogReadResolution(12);            // 12 bits: values 0 – 4095
-  analogSetAttenuation(ADC_11db);      // measure the full 0 – 3.3 V range
-  // PWM settings
-  ledcAttach(LED_PIN, PWM_FREQ,PWM_RES);
- // Clear Display 
- display.clearDisplay(); 
- // Set Text Size 
- display.setTextSize(Text_Size);
- // Set Text Color 
- display.setTextColor(SSD1306_WHITE); 
- // Update Display 
- display.display();
+ //Start the BMP280, SPI comm and OLED
+  Wire.begin(); 
+  BMP.begin(0x76); 
+  display.begin(SSD1306_SWITCHCAPVCC); 
+  //LED and HELP_BUTTON's pinMode
+  pinMode(LED_PIN,OUTPUT);
+  pinMode(HELP_BUTTON, INPUT_PULLUP);
+   // ADC settings
+   analogReadResolution(12);            // 12 bits: values 0 – 4095
+   analogSetAttenuation(ADC_11db);      // measure the full 0 – 3.3 V range
+    // PWM settings
+    ledcAttach(LED_PIN, PWM_FREQ,PWM_RES);
+     // Clear Display 
+     display.clearDisplay(); 
+     // Set Text Size 
+     display.setTextSize(2);
+     // Set Text Color 
+     display.setTextColor(SSD1306_WHITE); 
+     // Update Display 
+     display.display();
+       //Set the pins as INPUT_PULLUP
+       for (int s = 0; s < 4; s++){
+       pinMode(SYSTEM_BITS[s],INPUT_PULLUP);
+       }
+        attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), HELPbutton_ISR, FALLING);
  }
-void loop(){
+
+
+void loop() {
   getTemperature();
-  float average = getAverage();
- // Set room status on OLED
- SetRoomStatus();
- //temporary
- printSamples();
- //partPWM();
- partPWM();
+  SetRoomStatus();
+  printSamples();
+  partPWM();
 
- // Update the display 
- display.display();
- Serial.println(average); 
+  display.display();
+  Serial.println(average);
 
+
+
+void onHELPButtonPressed()
+{
+  pressCountHELP++;
+  HELPbuttonFlag = true;
+  Serial.print("HELP_Button pressed (interrupt). Count = ");
+  Serial.println(pressCountHELP);
+}
+
+// Set bit 0 when the room is occupied.
+void SetStateB0()
+{
+   // bool isAuthorized == true
+  result = readDIP() | 0b0001;
+  Serial.println("Bit0 condition Activated!");
+}
+
+// Set bit 1 based on the room temperature.
+void SetStateB1()
+{
+  if (average > 20) {
+    result = readDIP() | 0b0010;
+    Serial.println("Bit1 condition Activated!");
+  }
+}
+
+// Set bit 2 if the HELP button is pressed.
+void SetStateB2()
+{
+  if(HELPbuttonFlag = true){
+  result = readDIP() | 0b0100;
+  Serial.println("Bit2 condition Activated!");
+  }
+  
+  Serial.println("\n----------------");
+  Serial.print("\nResult Value : ");
+  printBinary4(result);
+}
 }
