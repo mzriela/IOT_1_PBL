@@ -36,32 +36,32 @@
 // ==================================================
 //                     OBJECTS
 // ==================================================
-MFRC522 rfid(RFID_SS, RFID_RST);
+MFRC522 rfid(RFID_SS, RFID_RST); // [1] Lab 9 
 
-File dataFile; // File object for SD card
+File dataFile; // [2] Lab 5 - File object for SD card
 
 // ==================================================
 //                 AUTHORIZED CARDS
 // ==================================================
 // Lists the cards that are allowed (white cards)
-String authorizedUIDs[] = {"FB 97 50 05", "53 52 A4 56"}; // Add authorized UIDs here
-int numAuthorized = 2;
+String authorizedUIDs[] = {"FB 97 50 05", "53 52 A4 56"}; // [1] Lab 9 - Add authorized UIDs here
+int numAuthorized = 2; // [1] Lab 9 
 
 // Stores the room state. "False" is free & "True" is Occupied
 // Starts as free, but will be set to occupied when the first card is scanned
-bool occupied = false; 
+bool occupied = false; // [1] Lab 9 - Room state: false = free, true = occupied
 
 // ==================================================
 //               TIMER AND SCAN VARIABLES
 // ==================================================
-unsigned long indicatorStart = 0;
-unsigned long indicatorTime = 0;
-bool indicatorOn = false;
+unsigned long indicatorStart = 0; // [1] Lab 9 - Timer for the indicator LEDs
+unsigned long indicatorTime = 0; // [1] Lab 9 
+bool indicatorOn = false; // [1] Lab 9 
 
-String lastUID = ""; // Store the last scanned UID to prevent repeated scans
-unsigned long lastScanTime = 0; // Store the time of the last scan
+String lastUID = ""; // [1] Lab 9 - Store the last scanned UID to prevent repeated scans
+unsigned long lastScanTime = 0; // [1] Lab 9 - Store the time of the last scan
 
-String occupiedBy = "";   // UID of the card that checked in
+String occupiedBy = "";   // [1] Lab 9 - UID of the card that checked in
 
 
 // ==================================================
@@ -88,9 +88,9 @@ bool warningSent = false; // Flag to indicate if the warning has been sent
 //=================================================
 //             STAFF DATA PAGE VARIABLES
 //=================================================
-const char* ssid = "Julia & Jason"; // Wi-Fi name
-const char* password = "password123"; // Wi-Fi password
-WebServer server(80); 
+const char* ssid = "Julia & Jason"; // [3] Lab 11 - Wi-Fi name
+const char* password = "password123"; // [3] Lab 11 - Wi-Fi password
+WebServer server(80); // [3] Lab 11
 
 float average = 0; // Average temperature
 int fanDuty = 0; // Fan PWM, 0 to 255
@@ -107,7 +107,7 @@ byte statusByte = 0; // bit 0 = occupied, bit 1 = too hot, bit2 = help
 void logEvent(String event, String uid) {
   unsigned long currentTime = millis() / 1000; // Get the current time in seconds
 
-  dataFile = SD.open("/room_history.csv", FILE_APPEND); // Open the file for writing
+  dataFile = SD.open("/room_history.csv", FILE_APPEND); // [2] Lab 5 -  Open the file for writing
   if (dataFile) {
     dataFile.print(currentTime);
     dataFile.print(",");
@@ -115,15 +115,15 @@ void logEvent(String event, String uid) {
     dataFile.print(",");
     dataFile.println(uid);
     dataFile.close(); // Close the file
-  } else {
+  } else { // For Troubleshooting purposes
     Serial.println("Error opening room_history.csv");
   }
 
-  Serial.print(currentTime);
-  Serial.print(" s, ");
-  Serial.print(event);
-  Serial.print(", ");
-  Serial.println(uid);
+  Serial.print(currentTime); // [2] Lab 5
+  Serial.print(" s, "); // [2] Lab 5
+  Serial.print(event); // [2] Lab 5
+  Serial.print(", "); // [2] Lab 5
+  Serial.println(uid); // [2] Lab 5
 }
 
 
@@ -142,7 +142,7 @@ void checkHelp() {
 
 // ---------- Reading the Card ----------
 // getUID() turns the card's UID bytes into text
-String getUID() { 
+String getUID() { // [1] Lab 9 
   String uid = ""; 
     // Go thru every byte of the UID (4 bytes)
     for (byte i = 0; i < rfid.uid.size; i++) {
@@ -163,7 +163,7 @@ String getUID() {
 
 // ---------- Checking the Card ----------
 // isAuthorized() checks if the card's UID is in the list of authorized UIDs
-  bool isAuthorized(String uid) {
+  bool isAuthorized(String uid) { // [1] Lab 9
     for (int i = 0; i < numAuthorized; i++) { // Compares the scanned UID with every UID in the list
       if (uid == authorizedUIDs[i]) {
         return true;
@@ -174,7 +174,7 @@ String getUID() {
 
 
 // ---------- Indicator Timer ----------
-  void startIndicatorTimer(unsigned long duration) {
+  void startIndicatorTimer(unsigned long duration) { // [1] Lab 9 - Start the timer for the indicator LEDs
     indicatorStart = millis();
     indicatorTime = duration; 
     indicatorOn = true;
@@ -182,7 +182,7 @@ String getUID() {
 
  // ---------- Event: Unknown Card (Denied) ----------
 // Unknown card: RED LED lights up for 3 seconds
-    void onAccessDenied() 
+    void onAccessDenied() // [1] Lab 9 - Handle access denied event
     { 
       Serial.println("ACCESS DENIED");
       digitalWrite(RED_LED, HIGH);
@@ -192,7 +192,7 @@ String getUID() {
 
 // ---------- Event: Authorized Card (Granted) ----------
 // Authorized card: toggle the room between Free and Occupied
-  void onAccessGranted(String uid) {
+  void onAccessGranted(String uid) { // [1] Lab 9 - Handle access granted event
     if (occupied == false) {
     // Room is free: this card checks in
     occupied = true;
@@ -215,7 +215,7 @@ String getUID() {
 
 // ---------- Event: Timer Expired ----------
 // Timer expired: turn off the red LED only (the green LED shows the room state)
-    void onTimerExpired() {
+    void onTimerExpired() { // [1] Lab 9 
       digitalWrite(RED_LED, LOW);
       indicatorOn = false;
     }
@@ -247,7 +247,7 @@ String getUID() {
 
 // ---------- Event: Card Scanned ----------
 // Runs every time a card is read: ignores repeats, then checks the list
-    void onCardScanned(String uid) {
+    void onCardScanned(String uid) { // [1] Lab 9 
       // Same card as last time AND less than 2 seconds ago = same tap, so ignored
       if (uid == lastUID && millis() - lastScanTime < 2000) {
         Serial.println("Repeat ignored");
@@ -255,24 +255,24 @@ String getUID() {
       }
 
       // Remember this card and the time for the next check
-      lastUID = uid;
-      lastScanTime = millis();
+      lastUID = uid; // [1] Lab 9 
+      lastScanTime = millis(); // [1] Lab 9
 
-      Serial.print("Card UID: ");
-      Serial.println(uid);
-
+      Serial.print("Card UID: "); // [1] Lab 9
+      Serial.println(uid); // [1] Lab 9
+ 
       // On the list = toggle the room, not on the list = flash red
-      if (isAuthorized(uid) == true) {
+      if (isAuthorized(uid) == true) { // [1] Lab 9 
         onAccessGranted(uid);
       }
       else {
-        onAccessDenied();
+        onAccessDenied(); // [1] Lab 9
       }
     }
 
 // ---------- Staff Data Page ----------
 // Sends the room data as JSON
-void handleDataPage() {
+void handleDataPage() { // [3] Lab 11
   JsonDocument report;
   report["roomStatus"] = occupied ? "Occupied" : "Free";
   report["averageTemp"] = average;
@@ -303,9 +303,9 @@ void setup() {
   SPI.begin(); // Start SCK, MOSI, MISO
 
   // ---------- RFID code ----------
-  rfid.PCD_Init(); // Init MFRC522
-  delay(10); // Show details of PCD - MFRC522 Card Reader details
-  rfid.PCD_DumpVersionToSerial();
+  rfid.PCD_Init(); // [1] Lab 9 - Init MFRC522
+  delay(10); 
+  rfid.PCD_DumpVersionToSerial(); // [1] Lab 9 
   Serial.println("Room is FREE. Tap a card...");
 
   // ---------- LED code ----------
@@ -319,7 +319,7 @@ void setup() {
 
   // ---------- SD card code ----------
 
-  Serial.println("Initializing SD Card...");
+  Serial.println("Initializing SD Card..."); // [2] Lab 5 - Initialize the SD card
   if (SD.begin(SD_CS)) {
     Serial.println("SD Card Found");
   }
@@ -327,21 +327,21 @@ void setup() {
     Serial.println("SD Card Not Found");
   }
 
-  if (!SD.exists("/room_history.csv")) {
+  if (!SD.exists("/room_history.csv")) { // [2] Lab 5
     dataFile = SD.open("/room_history.csv", FILE_WRITE);
     if (dataFile) {
       dataFile.println("Time,Event,UID");
       dataFile.close();
     }
     else {
-      Serial.println("Error creating room_history.csv");
+      Serial.println("Error creating room_history.csv"); // Troubleshooting
     }
   }
 
   // ---------- Wi-Fi code ----------
-  WiFi.softAP(ssid, password);
-  Serial.print("IP Address: ");
-  Serial.println(WiFi.softAPIP());
+  WiFi.softAP(ssid, password); // [3] Lab 11
+  Serial.print("IP Address: "); // [3] Lab 11
+  Serial.println(WiFi.softAPIP()); // [3] Lab 11
 
   server.on("/data", handleDataPage);
 
@@ -358,7 +358,7 @@ void loop() {
   server.handleClient(); // Answer any web requests
   
   // ---------- Card detection ----------
-  if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) {
+  if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) { // [1] Lab 9 
     String uid = getUID();
     onCardScanned(uid);
     rfid.PICC_HaltA(); // Stop reading (puts the card to sleep so it is not read again and again)
