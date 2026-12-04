@@ -27,7 +27,7 @@
  //an array of 10 readings(From LAB11) - Sensing and Display
  const int NUM_READING = 10;
  int samples[NUM_READING];
- 
+ uint8_t value; 
    // add Fan-related pin control - Fan Control
    #define POT_PIN 34
    #define LED_PIN 2
@@ -149,7 +149,7 @@
 
     value |= (!digitalRead(14)) << 0;
     value |= (!digitalRead(15)) << 1;
-    value |= (!digitalRead(34)) << 2;
+    value |= (!digitalRead(36)) << 2;
     value |= (!digitalRead(35)) << 3;
 
     return value;
