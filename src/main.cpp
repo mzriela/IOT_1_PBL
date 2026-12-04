@@ -37,7 +37,7 @@
    const int PWM_RES = 8;         // 8 bits: duty 0 – 255
  
      //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
-     const int SYSTEM_BITS[4] = {14,15,25,26};
+     const int SYSTEM_BITS[4] = {14,15,34,35};
      const int NUM_SYSTEM = 4;
      #define HELP_BUTTON 32
 // ---------- Global Variables ---------- 
@@ -132,7 +132,7 @@
  if(potValue<1024 && average > 18 && average < 20){
    ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
    }
-     else if(potValue<2048 && potValue>1025 && average < 25 && average >20){
+     else if(potValue<2048 && potValue>1025 && average >20){
      ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
      }
        else{ 
@@ -148,8 +148,8 @@
 
     value |= (!digitalRead(14)) << 0;
     value |= (!digitalRead(15)) << 1;
-    value |= (!digitalRead(25)) << 2;
-    value |= (!digitalRead(26)) << 3;
+    value |= (!digitalRead(34)) << 2;
+    value |= (!digitalRead(35)) << 3;
 
     return value;
   }
