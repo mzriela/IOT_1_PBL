@@ -37,7 +37,7 @@
    const int PWM_RES = 8;         // 8 bits: duty 0 – 255
  
      //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
-     const int SYSTEM_BITS[4] = {14,15,16,17};
+     const int SYSTEM_BITS[4] = {14,15,25,26};
      const int NUM_SYSTEM = 4;
      #define HELP_BUTTON 32
 // ---------- Global Variables ---------- 
@@ -148,8 +148,8 @@
 
     value |= (!digitalRead(14)) << 0;
     value |= (!digitalRead(15)) << 1;
-    value |= (!digitalRead(16)) << 2;
-    value |= (!digitalRead(17)) << 3;
+    value |= (!digitalRead(25)) << 2;
+    value |= (!digitalRead(26)) << 3;
 
     return value;
   }
