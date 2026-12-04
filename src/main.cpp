@@ -19,11 +19,13 @@
 #define RFID_RST 27
 
 #define GREEN_LED 25 // Green LED: ON = room occupied, OFF = room free
-#define RED_LED 26 // Red LED: flashes when an unknown card is tapped
+#define RED_LED 26 // Red LED
 
 
 #define SD_CS 13
 #define OLED_CS 4
+
+#define HELP_BUTTON 32
 
 
 // ==================================================
@@ -37,7 +39,7 @@ File dataFile; // File object for SD card
 //                 AUTHORIZED CARDS
 // ==================================================
 // Lists the cards that are allowed (white cards)
-String authorizedUIDs[] = {"D0 68 C8 5F", "53 52 A4 56"}; // Add authorized UIDs here
+String authorizedUIDs[] = {"FB 97 50 05", "53 52 A4 56"}; // Add authorized UIDs here
 int numAuthorized = 2;
 
 // Stores the room state. "False" is free & "True" is Occupied
@@ -58,8 +60,66 @@ String occupiedBy = "";   // UID of the card that checked in
 
 
 // ==================================================
+//                HELP BUTTON VARIABLES
+// ==================================================
+volatile bool helpButtonPressed = false; // Set by the interrupt when the help button is pressed
+unsigned long lastHelpButtonPressTime = 0; // Store the time of the last help button press
+
+void IRAM_ATTR helpButtonISR() {
+  helpButtonPressed = true;
+}
+
+
+// ==================================================
+//  AUTOMATIC CHECK-OUT VARIABLES (Enhanced Feature)
+// ==================================================
+
+const unsigned long CHECKOUT_TIME = 45000; // 45 seconds
+const unsigned long WARNING_TIME = 30000; // 30 seconds
+unsigned long checkInTime = 0; // Store the time when the card checked in
+bool warningSent = false; // Flag to indicate if the warning has been sent
+
+// ==================================================
 //                     FUNCTIONS
 // ==================================================
+
+// ---------- SD Card Functions ----------
+// ---------- Write one event to the CSV file ----------
+void logEvent(String event, String uid) {
+  unsigned long currentTime = millis() / 1000; // Get the current time in seconds
+
+  dataFile = SD.open("/room_history.csv", FILE_APPEND); // Open the file for writing
+  if (dataFile) {
+    dataFile.print(currentTime);
+    dataFile.print(",");
+    dataFile.print(event);
+    dataFile.print(",");
+    dataFile.println(uid);
+    dataFile.close(); // Close the file
+  } else {
+    Serial.println("Error opening room_history.csv");
+  }
+
+  Serial.print(currentTime);
+  Serial.print(" s, ");
+  Serial.print(event);
+  Serial.print(", ");
+  Serial.println(uid);
+}
+
+
+// ---------- Help Request --------------
+void checkHelp() {
+  if (!helpButtonPressed) {
+    return; // No help request
+  }
+  helpButtonPressed = false; // Reset the flag
+  if (millis() - lastHelpButtonPressTime < 500) { 
+    return; // Ignore if pressed again within 0.5 seconds
+  }
+  lastHelpButtonPressTime = millis(); // Update the last help button press time
+  logEvent("HELP REQUEST", occupiedBy); // Log the help request
+}
 
 // ---------- Reading the Card ----------
 // getUID() turns the card's UID bytes into text
@@ -101,17 +161,14 @@ String getUID() {
   }
 
  // ---------- Event: Unknown Card (Denied) ----------
-// Unknown card: flash the red LED (the room state doesn't change)
+// Unknown card: RED LED lights up for 3 seconds
     void onAccessDenied() 
     { 
       Serial.println("ACCESS DENIED");
-      for (int i = 0; i < 3; i++) { // Flash the red LED 3 times
-        digitalWrite(RED_LED, HIGH); // Red LED on
-        delay(200);
-        digitalWrite(RED_LED, LOW); // Red LED off
-        delay(200);
+      digitalWrite(RED_LED, HIGH);
+      startIndicatorTimer(3000);
       }
-    }
+    
 
 // ---------- Event: Authorized Card (Granted) ----------
 // Authorized card: toggle the room between Free and Occupied
@@ -122,18 +179,17 @@ String getUID() {
     occupiedBy = uid; // Remember which card checked in
     digitalWrite(GREEN_LED, HIGH);
     Serial.println("Room is now Occupied");
-  }
-  else if (uid == occupiedBy) {
-    // Same card that checked in: check out
-    occupied = false;
-    occupiedBy = "";
-    digitalWrite(GREEN_LED, LOW);
-    Serial.println("Room is now Free");
+    logEvent("CHECK-IN", uid); // Log the check-in event
+
+    checkInTime = millis(); // Record the check-in time
+    warningSent = false; // Reset the warning flag
   }
   else {
-    // A different authorized card: room is in use, so refuse it
-    Serial.println("Room is in use by another card");
-    onAccessDenied();
+    logEvent("CHECK-OUT", uid); // Log the check-out event
+    occupied = false;
+    occupiedBy = ""; // Clear the occupiedBy variable
+    digitalWrite(GREEN_LED, LOW);
+    Serial.println("Room is now Free");
   }
 }
 
@@ -142,8 +198,32 @@ String getUID() {
     void onTimerExpired() {
       digitalWrite(RED_LED, LOW);
       indicatorOn = false;
-      Serial.println("Ready");
     }
+
+    void updateIndicator() {
+      if (indicatorOn && millis() - indicatorStart >= indicatorTime) {
+        onTimerExpired();
+      }
+    }
+
+    // Warning first, then automatic check-out if the user doesn't check out in time
+    void checkAutoCheckout() {
+      if (occupied && !warningSent && millis() - checkInTime >= WARNING_TIME) {
+        Serial.println("WARNING: 30 seconds left");
+        digitalWrite(RED_LED, HIGH);
+        startIndicatorTimer(1000);
+        warningSent = true;
+      }
+
+      if (occupied && millis() - checkInTime >= CHECKOUT_TIME) {
+        occupied = false;
+        digitalWrite(GREEN_LED, LOW);
+        logEvent("AUTO CHECK-OUT", occupiedBy);
+        Serial.println("AUTO CHECK-OUT: Room is now Free");
+        occupiedBy = "";
+      }
+}
+
 
 // ---------- Event: Card Scanned ----------
 // Runs every time a card is read: ignores repeats, then checks the list
@@ -170,29 +250,6 @@ String getUID() {
       }
     }
 
-// ---------- SD Card Functions ----------
-// ---------- Write one event to the CSV file ----------
-void logEvent(String event, String uid) {
-  unsigned long currentTime = millis() / 1000; // Get the current time in seconds
-
-  dataFile = SD.open("log.csv", FILE_WRITE); // Open the file for writing
-  if (dataFile) {
-    dataFile.print(currentTime);
-    dataFile.print(",");
-    dataFile.print(event);
-    dataFile.print(",");
-    dataFile.println(uid);
-    dataFile.close(); // Close the file
-  } else {
-    Serial.println("Error opening log.csv");
-  }
-
-  Serial.print(currentTime);
-  Serial.print(" s, ");
-  Serial.print(event);
-  Serial.print(", ");
-  Serial.println(uid);
-}
 
 
 // ==================================================
@@ -202,8 +259,18 @@ void setup() {
   Serial.begin(115200);
   Serial.println("Program Started");
 
+  // ---------- Shared SPI bus ----------
+  // Turn off all SPI devices before starting the bus
+  pinMode(RFID_SS, OUTPUT);
+  pinMode(SD_CS, OUTPUT);
+  pinMode(OLED_CS, OUTPUT);
+  digitalWrite(RFID_SS, HIGH);
+  digitalWrite(SD_CS, HIGH);
+  digitalWrite(OLED_CS, HIGH);
+
+  SPI.begin(); // Start SCK, MOSI, MISO
+
   // ---------- RFID code ----------
-  SPI.begin(); // Init SPI bus
   rfid.PCD_Init(); // Init MFRC522
   delay(10); // Show details of PCD - MFRC522 Card Reader details
   rfid.PCD_DumpVersionToSerial();
@@ -213,9 +280,11 @@ void setup() {
   pinMode(GREEN_LED, OUTPUT);
   pinMode(RED_LED, OUTPUT);
 
+  // ---------- Help Button code ----------
+  pinMode(HELP_BUTTON, INPUT_PULLUP); // Set the help button pin as input with pull-up resistor
+  attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), helpButtonISR, FALLING);
+
   // ---------- SD card code ----------
-  pinMode(RFID_SS, OUTPUT);
-  pinMode(SD_CS, OUTPUT);
 
   Serial.println("Initializing SD Card...");
   if (SD.begin(SD_CS)) {
@@ -231,12 +300,19 @@ void setup() {
 //                       LOOP
 // ==================================================
 void loop() {
+
+  checkHelp(); // Check if the help button was pressed
+  
   // ---------- Card detection ----------
   if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) {
     String uid = getUID();
     onCardScanned(uid);
     rfid.PICC_HaltA(); // Stop reading (puts the card to sleep so it is not read again and again)
   }
+
+  checkHelp(); // Check if the help button was pressed again
+  updateIndicator(); // Check if the indicator timer has expired
+  checkAutoCheckout(); // Check if the user has exceeded the time limit
 }
 
 
