@@ -19,8 +19,8 @@
  #define OLED_DIN 23
  #define OLED_CLK 18 
  #define OLED_CS 4
- #define OLED_DC 32
- #define OLED_RES 33 
+ #define OLED_DC 16
+ #define OLED_RES 17
  // add BMP280 GPIO pins (From Lab6) - Sensing and Display
  #define BMP280_SDA 21
  #define BMP280_SCL 22
@@ -39,7 +39,7 @@
      //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
      const int SYSTEM_BITS[4] = {14,15,16,17};
      const int NUM_SYSTEM = 4;
-     #define HELP_BUTTON 19
+     #define HELP_BUTTON 32
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
