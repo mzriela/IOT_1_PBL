@@ -53,7 +53,7 @@
     Adafruit_BMP280 BMP; 
     float temperature = BMP.readTemperature(); 
     float average = average;
-  //
+  // From Lab 10
   const unsigned long DEBOUNCE_TIME = 50;
   volatile bool HELPbuttonFlag = false;
   volatile unsigned long lastInterruptHELP = 0;
@@ -125,10 +125,11 @@
  void partPWM()
  {
   int potValue = analogRead(POT_PIN);
- 
+   //bool isAuthorized;
  // "Room is occupied"
  int duty = map(potValue, 0, 4095, 0, 255);     // 0 – 4095 → 0 – 255
  average = getAverage(); 
+   
  if(potValue<1024 && average > 18 && average < 20){
    ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
    }
@@ -174,10 +175,11 @@
 
 void setup() {
  Serial.begin(115200); 
- //Start the BMP280 and SPI comm
+ //Start the BMP280, SPI comm and OLED
   Wire.begin(); 
-  BMP.begin(0x76); //this
+  BMP.begin(0x76); 
   display.begin(SSD1306_SWITCHCAPVCC); 
+  //LED and HELP_BUTTON's pinMode
   pinMode(LED_PIN,OUTPUT);
   pinMode(HELP_BUTTON, INPUT_PULLUP);
    // ADC settings
@@ -223,6 +225,7 @@ void onHELPButtonPressed()
 // Set bit 0 when the room is occupied.
 void SetStateB0()
 {
+   // bool isAuthorized == true
   result = readDIP() | 0b0001;
   Serial.println("Bit0 condition Activated!");
 }
@@ -243,6 +246,7 @@ void SetStateB2()
   result = readDIP() | 0b0100;
   Serial.println("Bit2 condition Activated!");
   }
+  
   Serial.println("\n----------------");
   Serial.print("\nResult Value : ");
   printBinary4(result);
