@@ -10,6 +10,11 @@
 #include <MFRC522.h>
 // From Lab 5
 #include <SD.h>
+// From Lab 7
+#include <WiFi.h>
+#include <WebServer.h>
+// From Lab 11
+#include <ArduinoJson.h>
 
 // ==================================================
 //                  PIN DEFINITIONS
@@ -78,6 +83,20 @@ const unsigned long CHECKOUT_TIME = 45000; // 45 seconds
 const unsigned long WARNING_TIME = 30000; // 30 seconds
 unsigned long checkInTime = 0; // Store the time when the card checked in
 bool warningSent = false; // Flag to indicate if the warning has been sent
+
+
+//=================================================
+//             STAFF DATA PAGE VARIABLES
+//=================================================
+const char* ssid = "Julia & Jason"; // Wi-Fi name
+const char* password = "password123"; // Wi-Fi password
+WebServer server(80); 
+
+float average = 0; // Average temperature
+int fanDuty = 0; // Fan PWM, 0 to 255
+byte statusByte = 0; // bit 0 = occupied, bit 1 = too hot, bit2 = help
+
+
 
 // ==================================================
 //                     FUNCTIONS
@@ -251,6 +270,20 @@ String getUID() {
       }
     }
 
+// ---------- Staff Data Page ----------
+// Sends the room data as JSON
+void handleDataPage() {
+  JsonDocument report;
+  report["roomStatus"] = occupied ? "Occupied" : "Free";
+  report["averageTemp"] = average;
+  report["fanLevel"] = fanDuty * 100 / 255; // Percent
+  report["statusByte"] = statusByte;
+
+  String text;
+  serializeJsonPretty(report, text);
+  server.send(200, "application/json", text);
+}
+
 // ==================================================
 //                      SETUP
 // ==================================================
@@ -304,12 +337,25 @@ void setup() {
       Serial.println("Error creating room_history.csv");
     }
   }
+
+  // ---------- Wi-Fi code ----------
+  WiFi.softAP(ssid, password);
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.softAPIP());
+
+  server.on("/data", handleDataPage);
+
+  server.begin();
+  Serial.println("Web Server Started");
 }
 
 // ==================================================
 //                       LOOP
 // ==================================================
 void loop() {
+
+  // ---------- Web server ----------
+  server.handleClient(); // Answer any web requests
   
   // ---------- Card detection ----------
   if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) {
