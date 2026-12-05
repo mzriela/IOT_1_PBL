@@ -19,8 +19,8 @@
  #define OLED_DIN 23
  #define OLED_CLK 18 
  #define OLED_CS 4
- #define OLED_DC 32
- #define OLED_RES 33 
+ #define OLED_DC 16
+ #define OLED_RES 17
  // add BMP280 GPIO pins (From Lab6) - Sensing and Display
  #define BMP280_SDA 21
  #define BMP280_SCL 22
@@ -52,7 +52,7 @@
     Adafruit_BMP280 BMP; 
     float temperature = BMP.readTemperature(); 
     float average = average;
-  //
+  // From Lab 10
   const unsigned long DEBOUNCE_TIME = 50;
   volatile bool HELPbuttonFlag = false;
   volatile unsigned long lastInterruptHELP = 0;
@@ -124,14 +124,15 @@
  void partPWM()
  {
   int potValue = analogRead(POT_PIN);
- 
+   //bool isAuthorized;
  // "Room is occupied"
  int duty = map(potValue, 0, 4095, 0, 255);     // 0 – 4095 → 0 – 255
  average = getAverage(); 
+   
  if(potValue<1024 && average > 18 && average < 20){
    ledcWrite(LED_PIN, 64);  // set the LED duty-Led level 1
    }
-     else if(potValue<2048 && potValue>1025 && average < 25 && average >20){
+     else if(potValue<2048 && potValue>1025 && average >20){
      ledcWrite(LED_PIN, 128); // set the LED duty-Led level 2
      }
        else{ 
@@ -173,10 +174,11 @@
 
 void setup() {
  Serial.begin(115200); 
- //Start the BMP280 and SPI comm
+ //Start the BMP280, SPI comm and OLED
   Wire.begin(); 
-  BMP.begin(0x76); //this
+  BMP.begin(0x76); 
   display.begin(SSD1306_SWITCHCAPVCC); 
+  //LED and HELP_BUTTON's pinMode
   pinMode(LED_PIN,OUTPUT);
   pinMode(HELP_BUTTON, INPUT_PULLUP);
    // ADC settings
