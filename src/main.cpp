@@ -37,8 +37,7 @@
    const int PWM_RES = 8;         // 8 bits: duty 0 – 255
  
      //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
-     const int SYSTEM_BITS[4] = {14,15,16,17};
-     const int NUM_SYSTEM = 4;
+
      #define HELP_BUTTON 19
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
@@ -60,14 +59,14 @@
   unsigned long pressCountHELP = 0;
   long result = 0;
 // Functions
- void sendReport(float average,int result)
+ void sendReport(float average)
  {
   // A JsonDocument holds JSON data in memory
   JsonDocument report;
    // Add key : value pairs (Common Commands: "Add a Key and Value").
    report["device"] = "";    // text
    report["average"] = average;         // number with decimals
-   report["result"] = result;
+   
    }
   
   
@@ -142,22 +141,22 @@
          Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
   delay(100);
  }
- byte readDIP()
-   {
-    byte value = 0;
+     byte readDIP()
+     {
+     byte value = 0;
 
     value |= (!digitalRead(14)) << 0;
     value |= (!digitalRead(15)) << 1;
-    value |= (!digitalRead(16)) << 2;
-    value |= (!digitalRead(17)) << 3;
+    value |= (!digitalRead(34)) << 2;
+    value |= (!digitalRead(35)) << 3;
 
     return value;
-  }
+     }
   void printBinary4(byte value)
   {
     for(int s = 3; s >= 0; s--)
     {
-        Serial.println((value >> s) & 1);
+        Serial.print((value >> s) & 1);
     }
    }
 
@@ -193,11 +192,14 @@ void setup() {
      display.setTextColor(SSD1306_WHITE); 
      // Update Display 
      display.display();
-       //Set the pins as INPUT_PULLUP
-       for (int s = 0; s < 4; s++){
-       pinMode(SYSTEM_BITS[s],INPUT_PULLUP);
-       }
+   
         attachInterrupt(digitalPinToInterrupt(HELP_BUTTON), HELPbutton_ISR, FALLING);
+            //inputpullup for the DIPswitches
+            pinMode(14, INPUT_PULLUP);
+            pinMode(15, INPUT_PULLUP);
+            pinMode(34, INPUT_PULLUP);
+            pinMode(35, INPUT_PULLUP);
+
  }
 
 
@@ -208,42 +210,51 @@ void loop() {
   partPWM();
 
   display.display();
+  Serial.print("average: ");
   Serial.println(average);
 
 
 
-void onHELPButtonPressed()
-{
-  pressCountHELP++;
-  HELPbuttonFlag = true;
-  Serial.print("HELP_Button pressed (interrupt). Count = ");
-  Serial.println(pressCountHELP);
-}
+//void onHELPButtonPressed()
+//{
+  //pressCountHELP++;
+  //HELPbuttonFlag = true;
+  //Serial.print("HELP_Button pressed (interrupt). Count = ");
+  //Serial.println(pressCountHELP);
+//}
+ 
+ //Change Bit 0's state
+ //if("Room is Occupied"){
+ // byte value = readDIP();
+ //byte result = value | (1<<0);
+ //Serial.println("BIT 0 activated!");
+ //printBinary4(result);
+ //}
+ //Change Bit 1's state
+ if(average >20){
+ byte result = value | (1<<1);
+ Serial.println("BIT 1 activated!");
+ Serial.print("\nResult Value : ");
+ printBinary4(result);
+ }
+ //Change Bit 2's state
+ if(HELPbuttonFlag == true){
+ byte result = value | (1<<2);
+ Serial.println("BIT 2 activated!");
+ Serial.print("\nResult Value : ");
+ printBinary4(result);
+ }
+ //clears the bits
+ else{ 
+  byte result =value &= ~(1 << 2,1,0);
+   Serial.print("BIT cleared!");
+   Serial.print("\nResult Value : ");
+   printBinary4(result);
+ }
+ 
+//byte result = value | (1<<2);
 
-// Set bit 0 when the room is occupied.
-void SetStateB0()
-{
-  result = readDIP() | 0b0001;
-  Serial.println("Bit0 condition Activated!");
-}
 
-// Set bit 1 based on the room temperature.
-void SetStateB1()
-{
-  if (average > 20) {
-    result = readDIP() | 0b0010;
-    Serial.println("Bit1 condition Activated!");
-  }
-}
 
-// Set bit 2 if the HELP button is pressed.
-void SetStateB2()
-{
-  if(HELPbuttonFlag = true){
-  result = readDIP() | 0b0100;
-  Serial.println("Bit2 condition Activated!");
-  }
-  Serial.println("\n----------------");
-  Serial.print("\nResult Value : ");
-  printBinary4(result);
+    delay(2000);
 }
