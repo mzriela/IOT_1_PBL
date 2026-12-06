@@ -242,7 +242,7 @@ void loop() {
  }
   else{ 
   byte result =value &= ~(1 << 0);
-   Serial.print("BIT cleared!");
+   Serial.print("BIT 0 cleared!");
    Serial.print("\nResult Value : ");
    printBinary4(result);
  }
@@ -255,7 +255,7 @@ void loop() {
  }
   else{ 
   byte result =value &= ~(1 << 1);
-   Serial.print("BIT cleared!");
+   Serial.print("BIT 1 cleared!");
    Serial.print("\nResult Value : ");
    printBinary4(result);
  }
@@ -270,7 +270,7 @@ void loop() {
  }
   else{ 
   byte result =value &= ~(1 << 2);
-   Serial.print("BIT cleared!");
+   Serial.print("BIT 2 cleared!");
    Serial.print("\nResult Value : ");
    printBinary4(result);
  }
