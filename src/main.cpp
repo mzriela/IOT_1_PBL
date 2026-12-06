@@ -155,8 +155,8 @@
 
     value |= (!digitalRead(14)) << 0;
     value |= (!digitalRead(15)) << 1;
-    value |= (!digitalRead(34)) << 2;
-    value |= (!digitalRead(35)) << 3;
+    value |= (!digitalRead(25)) << 2;
+    value |= (!digitalRead(19)) << 3;
 
     return value;
      }
@@ -174,7 +174,7 @@
     if (millis() - lastInterruptHELP > 200)
     {
       lastInterruptHELP = millis();
-      volatile bool HELPbuttonFlag = false;
+     HELPbuttonFlag = true;
     }
   }
 
@@ -206,8 +206,10 @@ void setup() {
             //inputpullup for the DIPswitches
             pinMode(14, INPUT_PULLUP);
             pinMode(15, INPUT_PULLUP);
-            pinMode(34, INPUT_PULLUP);
-            pinMode(35, INPUT_PULLUP);
+            pinMode(25, INPUT_PULLUP);
+            pinMode(19, INPUT_PULLUP);
+
+            
 
  }
 
@@ -263,6 +265,7 @@ void loop() {
  //Change Bit 2's state
  if(HELPbuttonFlag == true){
    HELPbuttonFlag = false;
+   
  byte result = value | (1<<2);
  Serial.println("BIT 2 activated!");
  Serial.print("\nResult Value : ");
