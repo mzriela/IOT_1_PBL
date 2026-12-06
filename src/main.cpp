@@ -52,12 +52,13 @@
     Adafruit_BMP280 BMP; 
     float temperature = BMP.readTemperature(); 
     float average = average;
+  // variable for sensor reading every 2 seconds
+  unsigned long Time = 0 ;
   // From Lab 10
   const unsigned long DEBOUNCE_TIME = 50;
   volatile bool HELPbuttonFlag = false;
   volatile unsigned long lastInterruptHELP = 0;
-  unsigned long pressCountHELP = 0;
-  long result = 0;
+  
 // Functions
  void sendReport(float average)
  {
@@ -70,6 +71,12 @@
    }
   
   
+  // Function that reads the sensor without delay.
+  void SensorRead(){
+  if(millis() - Time >= 2000){
+    Time = millis();
+  }
+ }
   // Function that collects and stores BMP280's readings into an array. (Max 10 readings)
   void getTemperature(){
    for (int i = 0; i < NUM_READING; i++)
@@ -206,6 +213,7 @@ void setup() {
 
 
 void loop() {
+  SensorRead();
   getTemperature();
   SetRoomStatus();
   printSamples();
@@ -226,12 +234,18 @@ void loop() {
 //}
  
  //Change Bit 0's state
- //if("Room is Occupied"){
- // byte value = readDIP();
- //byte result = value | (1<<0);
- //Serial.println("BIT 0 activated!");
- //printBinary4(result);
- //}
+ if("Room is Occupied"){
+  byte value = readDIP();
+ byte result = value | (1<<0);
+ Serial.println("BIT 0 activated!");
+ printBinary4(result);
+ }
+  else{ 
+  byte result =value &= ~(1 << 0);
+   Serial.print("BIT cleared!");
+   Serial.print("\nResult Value : ");
+   printBinary4(result);
+ }
  //Change Bit 1's state
  if(average >20){
  byte result = value | (1<<1);
@@ -239,24 +253,27 @@ void loop() {
  Serial.print("\nResult Value : ");
  printBinary4(result);
  }
- //Change Bit 2's state
- if(HELPbuttonFlag == true){
- byte result = value | (1<<2);
- Serial.println("BIT 2 activated!");
- Serial.print("\nResult Value : ");
- printBinary4(result);
- }
- //clears the bits
- else{ 
-  byte result =value &= ~(1 << 2,1,0);
+  else{ 
+  byte result =value &= ~(1 << 1);
    Serial.print("BIT cleared!");
    Serial.print("\nResult Value : ");
    printBinary4(result);
  }
  
-//byte result = value | (1<<2);
+ //Change Bit 2's state
+ if(HELPbuttonFlag == true){
+   HELPbuttonFlag = false;
+ byte result = value | (1<<2);
+ Serial.println("BIT 2 activated!");
+ Serial.print("\nResult Value : ");
+ printBinary4(result);
+ }
+  else{ 
+  byte result =value &= ~(1 << 2);
+   Serial.print("BIT cleared!");
+   Serial.print("\nResult Value : ");
+   printBinary4(result);
+ }
 
-
-
-    delay(2000);
+  
 }
