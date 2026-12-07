@@ -36,7 +36,7 @@
    const int PWM_FREQ = 5000;     // PWM frequency (Hz)
    const int PWM_RES = 8;         // 8 bits: duty 0 – 255
      //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
-     #define HELP_BUTTON 19
+     #define HELP_BUTTON 32
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
