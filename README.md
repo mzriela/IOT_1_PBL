@@ -7,16 +7,20 @@ By Jason and Julia
 - MFRC522 RFID read with (2 cards and keyfobs)
 - Micro SD Card module and Micro SD Card (FAT32)
 - BMP280 Temperature Sensor
+- SSD1306 0.96" OLED Display, 128 x 64
 - 3 x LEDs (green, red and fan)
 - 3 x 220 Ω resistors
 - 1 x push button
 - 1 x 10 kΩ potentiometer
+- 1 x DIP switch
 - Breadboard
 - Jumper Wires
 - Micro-USB cable
+- A Smartphone (iPhone or Android)
 # Software
 - Visual Studio Code
 - PlatformIO
+- Serial Monitor
 - Microsoft Excel
 # Circuit Diagram
 # Assembly Diagram
