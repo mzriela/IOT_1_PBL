@@ -23,4 +23,6 @@ By Jason and Julia
 - Serial Monitor
 - Microsoft Excel
 # Circuit Diagram
+<img width="975" height="814" alt="image" src="https://github.com/user-attachments/assets/935fa112-88e2-4b84-96d1-668f8e804112" />
+
 # Assembly Diagram
