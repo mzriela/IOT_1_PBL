@@ -1,5 +1,3 @@
-// IoT PBL - Smart Study Room Station
-// By: Jason and Julia 
 
 // ---------- Libraries ----------
   // Libraries from Lab 6
