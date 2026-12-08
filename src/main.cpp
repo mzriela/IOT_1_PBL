@@ -9,7 +9,7 @@
  #include <Adafruit_GFX.h> 
  #include <Adafruit_SSD1306.h> 
  #include <Adafruit_BMP280.h> 
-  // Libraries from Lab 11
+  // Library from Lab 11
   #include <ArduinoJson.h>
 // ---------- Pin Numbers ----------
  // add OLED Display Settings (From Lab6) - Sensing and Display
@@ -27,7 +27,6 @@
  //an array of 10 readings(From LAB11) - Sensing and Display
  const int NUM_READING = 10;
  int samples[NUM_READING];
- uint8_t value; 
    // add Fan-related pin control - Fan Control
    #define POT_PIN 34
    #define LED_PIN 2
@@ -36,7 +35,7 @@
    const int PWM_FREQ = 5000;     // PWM frequency (Hz)
    const int PWM_RES = 8;         // 8 bits: duty 0 – 255
      //UART-related GPIO Pins - Events and Status Byte Lab 2 and 3
-     #define HELP_BUTTON 19
+     #define HELP_BUTTON 32
 // ---------- Global Variables ---------- 
  Adafruit_SSD1306 display( 
   SCREEN_WIDTH, 
@@ -47,6 +46,7 @@
   OLED_RES, 
   OLED_CS 
   ); 
+    //global variable for BMP driver (Lab6)
     Adafruit_BMP280 BMP; 
     float temperature = BMP.readTemperature(); 
     float average = average;
@@ -55,6 +55,8 @@
   // From Lab 10
   volatile bool HELPbuttonFlag = false;
   volatile unsigned long lastInterruptHELP = 0;
+   // initialize DIPSwitch (From Lab 2)
+   uint8_t value; 
   
 // Functions
   // Function that reads the sensor without delay (From Lab 5)
@@ -104,13 +106,14 @@
   Serial.println(average);
     // if conditions to determine the room status based on the average temp.
     if(average < 20){
+      // the added spaces in the disp-lay.println's text are to make the text on the OLED more organized
      display.println("    RoomStatus: Cold");
      }
        else{
        display.println("    RoomStatus: Hot");
        }
  }
- // partPWM() - convert potentiometer value into temp set point for the LED
+ // partPWM() - convert potentiometer value into temp set point for the LED - modified the function from Lab 12
  void partPWM()
  {
   int potValue = analogRead(POT_PIN);
@@ -130,17 +133,17 @@
          Serial.print("duty = ");  Serial.print(potValue);
          Serial.print("   duty cycle = ");  Serial.print(duty * 100 / 255);  Serial.println(" %");
         }
-     // Function from Lab 2 that reads the current state of the DIP switch
+     // Function from Lab 2 that reads the current state of the DIP switch and initially sets them to 0.
      byte readDIP(){
 
      byte value = 0;
 
       value |= (!digitalRead(14)) << 0;
       value |= (!digitalRead(15)) << 1;
-      value |= (!digitalRead(25)) << 2;
+      value |= (!digitalRead(28)) << 2;
        return value;
      }
-  void printBinary4(byte value) // Function from Lab 2
+  void printBinary4(byte value) // Function that prints the status byte from Lab 2
   {
     for(int s = 2; s >= 0; s--)
     {
@@ -161,7 +164,7 @@
 
 void setup() {
  Serial.begin(115200); 
- //Starts the BMP280, SPI comm and OLED
+ //Starts the BMP280, SPI comm and OLED (From Lab 6)
   Wire.begin(); 
   BMP.begin(0x76); 
   display.begin(SSD1306_SWITCHCAPVCC); 
@@ -186,7 +189,7 @@ void setup() {
             //inputpullup for the DIPswitches
             pinMode(14, INPUT_PULLUP);
             pinMode(15, INPUT_PULLUP);
-            pinMode(25, INPUT_PULLUP);
+            pinMode(35, INPUT_PULLUP);
 }
 
 void loop() {
