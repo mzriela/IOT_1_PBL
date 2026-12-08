@@ -26,3 +26,5 @@ By Jason and Julia
 <img width="975" height="814" alt="image" src="https://github.com/user-attachments/assets/ca7bdcfc-9d14-472a-8efd-3a42f014f58a" />
 
 # Assembly Diagram
+<img width="800" height="600" alt="image" src="https://github.com/user-attachments/assets/086e11e2-60bd-489a-9e16-3fc52de13886" />
+
