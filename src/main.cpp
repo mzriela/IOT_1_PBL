@@ -384,8 +384,8 @@ void loop() {
  #define SCREEN_WIDTH 128 
  #define SCREEN_HEIGHT 64 
  // add OLED GPIO pins (From Lab6) - Sensing and Display
- #define OLED_DIN 23
- #define OLED_CLK 18 
+ #define OLED_DIN 12
+ #define OLED_CLK 33
  #define OLED_CS 4
  #define OLED_DC 16
  #define OLED_RES 17
