@@ -572,7 +572,6 @@ void loop() {
   Serial.println(average);
     //Change Bit 0's state if the room is occupied
     if(occupied) {
-      byte value = readDIP(); // From Lab 2
       byte result = value | (1<<0); // From Lab 2
       Serial.println("BIT 0 activated!");
       Serial.print("\nResult Value : ");
